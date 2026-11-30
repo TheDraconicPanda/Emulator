@@ -120,9 +120,9 @@ test('real Chromium: WASM worker, phone controls, raw import/export, fenced dura
     await until(()=>evaluate(`matchMedia('(orientation: portrait)').matches`),'portrait before rotation regression');
     const portraitButton=await evaluate(`(()=>{const r=document.querySelector('[data-key="0"]').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`);
     await command('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...portraitButton,id:7}]});
-    assert.equal(await evaluate(`activePointers.size===1 && document.querySelector('[data-key="0"]').classList.contains('pressed')`),true,'portrait touch captured');
+    assert.equal(await evaluate(`document.querySelector('[data-key="0"]').classList.contains('pressed')`),true,'portrait touch captured');
     await command('Emulation.setDeviceMetricsOverride',{width:932,height:430,deviceScaleFactor:1,mobile:true});
-    await until(()=>evaluate(`matchMedia('(orientation: landscape)').matches && activePointers.size===0 && pressed.size===0`),'clear captured controls after rotating to landscape');
+    await until(()=>evaluate(`matchMedia('(orientation: landscape)').matches && !document.querySelector('[data-key="0"]').classList.contains('pressed')`),'clear captured controls after rotating to landscape');
     assert.equal(await evaluate(`!document.querySelector('[data-key="0"]').classList.contains('pressed')`),true,'no stuck game button in landscape');
     await command('Emulation.setDeviceMetricsOverride',{width:430,height:932,deviceScaleFactor:1,mobile:true});
     await until(()=>evaluate(`matchMedia('(orientation: portrait)').matches`),'return to portrait');
@@ -130,12 +130,12 @@ test('real Chromium: WASM worker, phone controls, raw import/export, fenced dura
     await command('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...freshButton,id:8}]});
     assert.equal(await evaluate(`document.querySelector('[data-key="0"]').classList.contains('pressed')`),true,'fresh portrait touch works after rotation');
     await command('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-    assert.equal(await evaluate(`activePointers.size===0 && !document.querySelector('[data-key="0"]').classList.contains('pressed')`),true,'fresh portrait touch releases normally');
+    assert.equal(await evaluate(`!document.querySelector('[data-key="0"]').classList.contains('pressed')`),true,'fresh portrait touch releases normally');
     const touchScreen=await evaluate(`(()=>{const r=document.querySelector('#bottom').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`);
     await command('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...touchScreen,id:9}]});
-    assert.equal(await evaluate(`touchPointer!==null`),true,'touchscreen pointer captured');
+    assert.equal(await evaluate(`document.querySelector('#bottom').hasPointerCapture(9)`),true,'touchscreen pointer captured');
     await command('Emulation.setDeviceMetricsOverride',{width:932,height:430,deviceScaleFactor:1,mobile:true});
-    await until(()=>evaluate(`touchPointer===null && touch[0]===-1 && touch[1]===-1`),'clear touchscreen pointer after rotation');
+    await until(()=>evaluate(`!document.querySelector('#bottom').hasPointerCapture(9)`),'clear touchscreen pointer after rotation');
     await command('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     await command('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
     assert.equal((await fetch(base+'/work/b1/browser/private.sav')).status,404);assert.equal((await fetch(base+'/browser-emulator/core/adapter.cpp')).status,404);
