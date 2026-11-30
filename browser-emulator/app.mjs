@@ -109,6 +109,33 @@ function mapTouch(event){const r=$('bottom').getBoundingClientRect();touch=[Math
 $('bottom').addEventListener('pointerdown',event=>{if(touchPointer!==null)return;event.preventDefault();touchPointer=event.pointerId;$('bottom').setPointerCapture(event.pointerId);mapTouch(event);});
 $('bottom').addEventListener('pointermove',event=>{if(touchPointer===event.pointerId)mapTouch(event);});
 for(const name of ['pointerup','pointercancel','lostpointercapture'])$('bottom').addEventListener(name,event=>{if(touchPointer!==event.pointerId)return;touchPointer=null;touch=[-1,-1];input();});
+
+// iOS can preserve a captured pointer across a physical rotation even though the
+// controls have moved. Drop every active pointer after the new viewport has laid
+// out, so the next touch is hit-tested against the new screen geometry.
+function resetPointerInput(){
+  const controlPointers=[...activePointers.keys()];
+  const screenPointer=touchPointer;
+  activePointers.clear();pressed.clear();touchPointer=null;touch=[-1,-1];
+  for(const pointerId of controlPointers){
+    if(controlSurface.hasPointerCapture(pointerId))controlSurface.releasePointerCapture(pointerId);
+  }
+  if(screenPointer!==null&&$('bottom').hasPointerCapture(screenPointer))$('bottom').releasePointerCapture(screenPointer);
+  refreshPressedButtons();input();
+}
+let portraitViewport=matchMedia('(orientation: portrait)').matches,orientationResetFrame=0;
+function scheduleOrientationInputReset(){
+  cancelAnimationFrame(orientationResetFrame);
+  orientationResetFrame=requestAnimationFrame(()=>{orientationResetFrame=requestAnimationFrame(resetPointerInput);});
+}
+function checkViewportOrientation(){
+  const next=matchMedia('(orientation: portrait)').matches;
+  if(next===portraitViewport)return;
+  portraitViewport=next;scheduleOrientationInputReset();
+}
+addEventListener('orientationchange',()=>{portraitViewport=matchMedia('(orientation: portrait)').matches;scheduleOrientationInputReset();});
+addEventListener('resize',checkViewportOrientation);
+screen.orientation?.addEventListener('change',()=>{portraitViewport=matchMedia('(orientation: portrait)').matches;scheduleOrientationInputReset();});
 addEventListener('blur',()=>{clearInput();if(running&&!readerHandoff)pause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 async function action(fn){try{await fn();}catch(error){busy=false;status(error.message);controls();}}
