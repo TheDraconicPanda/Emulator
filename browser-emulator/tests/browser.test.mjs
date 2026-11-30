@@ -114,6 +114,20 @@ test('real Chromium: WASM worker, phone controls, raw import/export, fenced dura
     await evaluate(`document.querySelector('#reopen').click()`);await until(()=>evaluate(`document.querySelector('#checkpoint-dialog').open`),'reopen state chooser');
     await evaluate(`document.querySelector('#resume-latest').click()`);await until(()=>evaluate(`document.querySelector('#state-status')?.dataset.restoredSlot==='auto'`),'offline automatic-state restore');
     await evaluate(`document.querySelector('#resume').click()`);await until(()=>evaluate(`document.querySelector('#run-state').textContent==='Running'`),'offline play');
+    // Rotate while gameplay is active, then return to portrait without pausing.
+    // The touch target must still receive a fresh pointer after the layout changes.
+    await command('Emulation.setDeviceMetricsOverride',{width:932,height:430,deviceScaleFactor:1,mobile:true});
+    await evaluate(`dispatchEvent(new Event('orientationchange'))`);
+    await until(()=>evaluate(`!matchMedia('(orientation:portrait)').matches`),'landscape orientation');
+    await command('Emulation.setDeviceMetricsOverride',{width:430,height:932,deviceScaleFactor:1,mobile:true});
+    await evaluate(`dispatchEvent(new Event('orientationchange'));new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
+    await until(()=>evaluate(`matchMedia('(orientation:portrait)').matches`),'return to portrait');
+    assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true);
+    const rotatedTouch=await evaluate(`(()=>{const r=document.querySelector('[data-key="0"]').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+    await command('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...rotatedTouch,id:2}]});
+    assert.equal(await evaluate(`document.querySelector('[data-key="0"]').classList.contains('pressed')`),true,'controls accept touch after portrait-landscape-portrait rotation');
+    await command('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    assert.equal(await evaluate(`document.querySelector('[data-key="0"]').classList.contains('pressed')`),false);
     await evaluate(`document.querySelector('#pause').click()`);await until(()=>evaluate(`document.querySelector('#run-state').textContent==='Paused'`),'offline pause');
     for(const [width,height]of [[320,800],[932,430]]){await command('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true);}
     await evaluate(`document.querySelector('#resume').click()`);await until(()=>evaluate(`document.querySelector('#run-state').textContent==='Running'`),'landscape gameplay');
