@@ -132,10 +132,12 @@ test('real Chromium: WASM worker, phone controls, raw import/export, fenced dura
     await command('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     assert.equal(await evaluate(`!document.querySelector('[data-key="0"]').classList.contains('pressed')`),true,'fresh portrait touch releases normally');
     const touchScreen=await evaluate(`(()=>{const r=document.querySelector('#bottom').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+    await evaluate(`window.__b1CapturedTouchPointerId=null;document.querySelector('#bottom').addEventListener('pointerdown',event=>{window.__b1CapturedTouchPointerId=event.pointerId},{once:true,capture:true})`);
     await command('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...touchScreen,id:9}]});
-    assert.equal(await evaluate(`document.querySelector('#bottom').hasPointerCapture(9)`),true,'touchscreen pointer captured');
+    const capturedTouchPointerId=await until(()=>evaluate(`window.__b1CapturedTouchPointerId`),'observe browser-generated touchscreen pointer ID');
+    assert.equal(await evaluate(`document.querySelector('#bottom').hasPointerCapture(${capturedTouchPointerId})`),true,'touchscreen pointer captured');
     await command('Emulation.setDeviceMetricsOverride',{width:932,height:430,deviceScaleFactor:1,mobile:true});
-    await until(()=>evaluate(`!document.querySelector('#bottom').hasPointerCapture(9)`),'clear touchscreen pointer after rotation');
+    await until(()=>evaluate(`!document.querySelector('#bottom').hasPointerCapture(${capturedTouchPointerId})`),'clear touchscreen pointer after rotation');
     await command('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     await command('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
     assert.equal((await fetch(base+'/work/b1/browser/private.sav')).status,404);assert.equal((await fetch(base+'/browser-emulator/core/adapter.cpp')).status,404);
