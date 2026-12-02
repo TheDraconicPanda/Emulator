@@ -130,7 +130,7 @@ test('real Chromium: WASM worker, phone controls, raw import/export, fenced dura
     assert.equal(await evaluate(`document.querySelector('[data-key="0"]').classList.contains('pressed')`),false);
     await evaluate(`document.querySelector('#pause').click()`);await until(()=>evaluate(`document.querySelector('#run-state').textContent==='Paused'`),'offline pause');
     for(const [width,height]of [[320,800],[932,430]]){await command('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true);}
-    await evaluate(`document.querySelector('#resume').click()`);await until(()=>evaluate(`document.querySelector('#run-state').textContent==='Running'`),'landscape gameplay');
+    await evaluate(`document.querySelector('#pause-resume').click()`);await until(()=>evaluate(`document.querySelector('#run-state').textContent==='Running' && !document.querySelector('#pause-menu').open`),'resume from pause menu into landscape gameplay');
     assert.equal(await evaluate(`document.querySelector('.console').getBoundingClientRect().bottom<=innerHeight`),true,'landscape screens and controls fit together');
     // Regression: captured game-button and touchscreen pointers must be discarded
     // when portrait -> landscape -> portrait changes the control geometry.
