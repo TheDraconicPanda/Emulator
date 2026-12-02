@@ -123,27 +123,6 @@ function releasePointer(event){
   refreshPressedButtons();input();
 }
 for(const name of ['pointerup','pointercancel','lostpointercapture'])controlSurface.addEventListener(name,releasePointer);
-// A viewport rotation changes the controls' geometry while the browser may still
-// hold pointer capture from the previous layout. Drop every active pointer and
-// refresh hit testing after the new orientation has been laid out.
-let controlOrientation=matchMedia('(orientation:portrait)').matches?'portrait':'landscape';
-function resetPointersForOrientation(){
-  for(const pointerId of activePointers.keys()){
-    if(controlSurface.hasPointerCapture(pointerId)){
-      try{controlSurface.releasePointerCapture(pointerId);}catch{}
-    }
-  }
-  activePointers.clear();pressed.clear();refreshPressedButtons();input();
-}
-function handleControlOrientationChange(){
-  const next=matchMedia('(orientation:portrait)').matches?'portrait':'landscape';
-  if(next===controlOrientation)return;
-  controlOrientation=next;
-  resetPointersForOrientation();
-  requestAnimationFrame(()=>{resetPointersForOrientation();refreshPressedButtons();});
-}
-addEventListener('orientationchange',handleControlOrientationChange);
-addEventListener('resize',handleControlOrientationChange);
 controlSurface.addEventListener('contextmenu',event=>event.preventDefault());
 addEventListener('keydown',event=>{if(keyMap[event.code]===undefined||!running)return;event.preventDefault();keyboard.add(keyMap[event.code]);input();});
 addEventListener('keyup',event=>{if(keyMap[event.code]===undefined)return;keyboard.delete(keyMap[event.code]);input();});
