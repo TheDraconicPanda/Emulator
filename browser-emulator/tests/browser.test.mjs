@@ -130,12 +130,13 @@ test('real Chromium: WASM worker, phone controls, raw import/export, fenced dura
     assert.equal(await evaluate(`document.querySelector('[data-key="0"]').classList.contains('pressed')`),false);
     await evaluate(`document.querySelector('#pause').click()`);await until(()=>evaluate(`document.querySelector('#run-state').textContent==='Paused'`),'offline pause');
     for(const [width,height]of [[320,800],[932,430]]){await command('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true);}
-    await evaluate(`document.querySelector('#resume').click()`);await until(()=>evaluate(`document.querySelector('#run-state').textContent==='Running'`),'landscape gameplay');
+    await evaluate(`document.querySelector('#pause-resume').click()`);await until(()=>evaluate(`document.querySelector('#run-state').textContent==='Running' && !document.querySelector('#pause-menu').open`),'resume from pause menu into landscape gameplay');
     assert.equal(await evaluate(`document.querySelector('.console').getBoundingClientRect().bottom<=innerHeight`),true,'landscape screens and controls fit together');
     // Regression: captured game-button and touchscreen pointers must be discarded
     // when portrait -> landscape -> portrait changes the control geometry.
     await command('Emulation.setDeviceMetricsOverride',{width:430,height:932,deviceScaleFactor:1,mobile:true});
     await until(()=>evaluate(`matchMedia('(orientation: portrait)').matches`),'portrait before rotation regression');
+    await evaluate(`dispatchEvent(new Event('orientationchange'));new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
     const portraitButton=await evaluate(`(()=>{const r=document.querySelector('[data-key="0"]').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`);
     await command('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...portraitButton,id:7}]});
     assert.equal(await evaluate(`document.querySelector('[data-key="0"]').classList.contains('pressed')`),true,'portrait touch captured');
@@ -144,6 +145,7 @@ test('real Chromium: WASM worker, phone controls, raw import/export, fenced dura
     assert.equal(await evaluate(`!document.querySelector('[data-key="0"]').classList.contains('pressed')`),true,'no stuck game button in landscape');
     await command('Emulation.setDeviceMetricsOverride',{width:430,height:932,deviceScaleFactor:1,mobile:true});
     await until(()=>evaluate(`matchMedia('(orientation: portrait)').matches`),'return to portrait');
+    await evaluate(`dispatchEvent(new Event('orientationchange'));new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
     const freshButton=await evaluate(`(()=>{const r=document.querySelector('[data-key="0"]').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`);
     await command('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...freshButton,id:8}]});
     assert.equal(await evaluate(`document.querySelector('[data-key="0"]').classList.contains('pressed')`),true,'fresh portrait touch works after rotation');
