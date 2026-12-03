@@ -235,7 +235,7 @@ worker.onmessage=({data})=>{
       controls();break;
     case 'state-options':stateOptions=data.options||{};renderStateSlots(stateOptions);busy=false;controls();break;
     case 'state-restored':
-      busy=false;$('checkpoint-dialog').close();$('pause-menu').close();$('save-states-dialog').close();checkpointFailures.clear();
+      busy=false;$('checkpoint-dialog').close();$('pause-menu').close();checkpointFailures.clear();
       const restoredLabel=data.slot==='quick'?'Quick Save':data.slot==='auto'?'Automatic recovery':`Save State ${Number(String(data.slot).replace('slot',''))}`;
       $('state-status').dataset.restoredSlot=data.slot;
       $('state-status').textContent=`Restored ${restoredLabel} from ${checkpointTime(data.at)}${data.recovered?' (previous valid copy)':''}.`;
