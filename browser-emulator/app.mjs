@@ -66,7 +66,7 @@ function renderStateSlots(options=stateOptions){
   $('save-next-state').disabled=busy||!empty;
   $('save-next-state').textContent=empty?`Save to next empty slot (${Number(empty.slice(-1))})`:'All four slots are full — choose one to overwrite';
 }
-function openSaveStates(){ $('pause-menu').close();const panel=$('save-states-panel');panel.open=true;renderStateSlots();send('get-state-options');requestAnimationFrame(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}));}
+function openSaveStates(){renderStateSlots();send('get-state-options');}
 function clearInput(){pressed.clear();keyboard.clear();touch=[-1,-1];document.querySelectorAll('.pressed').forEach(e=>e.classList.remove('pressed'));input();}
 function input(){let keys=0;for(const k of [...pressed.values(),...keyboard])keys|=1<<k;send('input',{keys,touch});}
 const keyMap={KeyZ:0,KeyX:1,ShiftLeft:2,ShiftRight:2,Enter:3,ArrowRight:4,ArrowLeft:5,ArrowUp:6,ArrowDown:7,KeyW:8,KeyQ:9,KeyS:10,KeyA:11};
@@ -170,8 +170,8 @@ for(const id of ['reopen','diagnostic'])$(id).onclick=()=>{pause();busy=true;con
 $('resume').onclick=()=>action(async()=>{if(!audioMuted)await startAudio();send('resume');});
 $('pause').onclick=openPauseMenu;
 $('pause-resume').onclick=resumeGame;
-$('pause-save-states').onclick=openSaveStates;
-$('save-next-state').onclick=()=>{const slot=['slot1','slot2','slot3','slot4'].find(name=>!stateOptions[name]?.at);if(!slot)return;busy=true;controls();send('save-state',{slot});};
+$('pause-save-states-title').textContent='Save States';
+$('pause-quick-save').onclick=()=>{if(busy)return;busy=true;controls();$('pause-recovery-status').textContent='Quick Save: Saving…';send('quick-save');};
 $('reader-link').addEventListener('click',event=>{event.preventDefault();readerHandoff=true;readerTab=window.open('about:blank','_blank');if(!readerTab){readerHandoff=false;status('Allow pop-ups to open Pokémon Reader after the game is safely paused.');return;}busy=true;controls();status('Pausing and saving the current emulator state before opening Reader…');send('pause-for-reader');});
 function updateAudioToggle(){const button=$('audio-toggle');button.classList.toggle('muted',audioMuted);button.setAttribute('aria-pressed',String(audioMuted));button.setAttribute('aria-label',audioMuted?'Unmute game audio':'Mute game audio');button.title=audioMuted?'Unmute game audio':'Mute game audio';}
 $('audio-toggle').onclick=()=>{audioMuted=!audioMuted;if(audioGain)audioGain.gain.setTargetAtTime(audioMuted?0:1,audio?.currentTime||0,.012);updateAudioToggle();if(!audioMuted)action(async()=>{await startAudio();});};
@@ -215,7 +215,7 @@ worker.onmessage=({data})=>{
       else showCheckpointChoices(data.checkpoints);
       controls();break;
     case 'running':running=true;document.body.classList.add('playing');scrollTo(0,0);presentations=0;presentationRate=0;presentationStart=performance.now();$('run-state').textContent='Running';status('Normal speed · no fast-forward');controls();break;
-    case 'paused':running=false;clearInput();document.body.classList.remove('playing');$('run-state').textContent='Paused';audioNode?.port.postMessage({reset:true});audio?.suspend().catch(()=>{});controls();if(pauseMenuRequested){pauseMenuRequested=false;$('pause-menu').showModal();}break;
+    case 'paused':running=false;clearInput();$('run-state').textContent='Paused';audioNode?.port.postMessage({reset:true});audio?.suspend().catch(()=>{});controls();if(pauseMenuRequested){pauseMenuRequested=false;$('pause-menu').showModal();renderStateSlots();send('get-state-options');$('pause-recovery-status').textContent='Automatic Recovery: Saving…';}break;
     case 'video':for(let s=0;s<2;s++){const src=data.data.subarray(s*256*192*4,(s+1)*256*192*4),dst=image[s].data;
       for(let p=0;p<src.length;p+=4){dst[p]=src[p+2];dst[p+1]=src[p+1];dst[p+2]=src[p];dst[p+3]=255;}contexts[s].putImageData(image[s],0,0);}
       presentations++;presentationRate=presentations/Math.max(.001,(performance.now()-presentationStart)/1000);send('presented');break;
@@ -227,15 +227,15 @@ worker.onmessage=({data})=>{
     case 'checkpoint':
       const checkpointLabel=data.slot==='quick'?'Quick Save':data.slot==='auto'?'Automatic recovery':`Save State ${Number(String(data.slot).replace('slot',''))}`;
       if(data.state==='persisted'){
-        checkpointFailures.delete(data.slot);stateHealth={...data,failures:stateHealth.failures||0};$('state-status').textContent=`${checkpointLabel} saved locally at ${checkpointTime(data.at)} · ${(data.length/1048576).toFixed(1)} MiB · ${(data.captureMs||0).toFixed(0)} ms capture / ${(data.ms||0).toFixed(0)} ms storage.`;
+        checkpointFailures.delete(data.slot);if(data.slot==='auto')$('pause-recovery-status').textContent=`Automatic Recovery: Saved · ${checkpointTime(data.at)}`;if(data.slot==='quick')$('pause-recovery-status').textContent=`Quick Save: Saved · ${checkpointTime(data.at)}`;stateHealth={...data,failures:stateHealth.failures||0};$('state-status').textContent=`${checkpointLabel} saved locally at ${checkpointTime(data.at)} · ${(data.length/1048576).toFixed(1)} MiB · ${(data.captureMs||0).toFixed(0)} ms capture / ${(data.ms||0).toFixed(0)} ms storage.`;
         $('quick-save').classList.toggle('saved',data.slot==='quick');setTimeout(()=>$('quick-save').classList.remove('saved'),1800);
       }else if(data.state==='failed'){
-        checkpointFailures.add(data.slot);stateHealth={...stateHealth,failures:(stateHealth.failures||0)+1};$('state-status').textContent=`${checkpointLabel} failed: ${data.message||'browser storage unavailable'}.`;
-      }else $('state-status').textContent=`Writing ${checkpointLabel}…`;
+        if(data.slot==='auto')$('pause-recovery-status').textContent=`Automatic Recovery: Failed · ${data.message||'storage unavailable'}`;if(data.slot==='quick')$('pause-recovery-status').textContent=`Quick Save: Failed · ${data.message||'storage unavailable'}`;checkpointFailures.add(data.slot);stateHealth={...stateHealth,failures:(stateHealth.failures||0)+1};$('state-status').textContent=`${checkpointLabel} failed: ${data.message||'browser storage unavailable'}.`;
+      }else {if(data.slot==='auto')$('pause-recovery-status').textContent='Automatic Recovery: Saving…';if(data.slot==='quick')$('pause-recovery-status').textContent='Quick Save: Saving…';$('state-status').textContent=`Writing ${checkpointLabel}…`;}
       controls();break;
     case 'state-options':stateOptions=data.options||{};renderStateSlots(stateOptions);busy=false;controls();break;
     case 'state-restored':
-      busy=false;$('checkpoint-dialog').close();$('pause-menu').close();checkpointFailures.clear();
+      busy=false;$('checkpoint-dialog').close();$('pause-menu').close();document.body.classList.remove('playing');checkpointFailures.clear();
       const restoredLabel=data.slot==='quick'?'Quick Save':data.slot==='auto'?'Automatic recovery':`Save State ${Number(String(data.slot).replace('slot',''))}`;
       $('state-status').dataset.restoredSlot=data.slot;
       $('state-status').textContent=`Restored ${restoredLabel} from ${checkpointTime(data.at)}${data.recovered?' (previous valid copy)':''}.`;
