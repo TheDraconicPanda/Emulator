@@ -270,6 +270,8 @@ body.playing .audio-icon .mute-slash{display:none}body.playing .audio-toggle.mut
 #pause-menu{width:min(94vw,520px);max-height:88dvh;overflow:auto;border:1px solid #497258;border-radius:14px;background:#12241c;color:#e0ebe5;padding:20px}
 #pause-menu::backdrop{background:#000b}
 #pause-menu form{display:grid;gap:12px}
-#save-states-panel{margin-top:18px;border-top:1px solid #2b4536;padding-top:12px}\n.save-states-panel>summary{font-size:15px}\n.save-states-panel>.toolbar{margin:10px 0}
+#save-states-panel{margin-top:18px;border-top:1px solid #2b4536;padding-top:12px}
+.save-states-panel>summary{font-size:15px}
+.save-states-panel>.toolbar{margin:10px 0}
 .state-slots{display:grid;gap:10px}.state-slot{border:1px solid #2b4536;border-radius:10px;padding:12px;background:#0d1c15}
 .state-slot h3{font-size:14px;margin:0 0 5px}.state-slot p{font-size:12px;color:#b9cabe;margin:0 0 10px}.state-slot .toolbar{gap:6px}.state-slot button{font-size:12px;padding:8px 10px}
