@@ -267,11 +267,16 @@ body.playing .audio-icon .mute-slash{display:none}body.playing .audio-toggle.mut
 
 
 /* Pause menu and four user-managed full-state slots. */
-#pause-menu{width:min(94vw,520px);max-height:88dvh;overflow:auto;border:1px solid #497258;border-radius:14px;background:#12241c;color:#e0ebe5;padding:20px}
-#pause-menu::backdrop{background:#000b}
-#pause-menu form{display:grid;gap:12px}
-#save-states-panel{margin-top:18px;border-top:1px solid #2b4536;padding-top:12px}
-.save-states-panel>summary{font-size:15px}
-.save-states-panel>.toolbar{margin:10px 0}
+/* Pause is a true overlay: retain the immersive game layer beneath it. */
+body.playing #pause-menu{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;width:min(94vw,560px);max-height:min(88dvh,760px);overflow:auto;border:1px solid #63866f;border-radius:16px;background:#12241cf5;color:#e0ebe5;padding:clamp(14px,3vw,22px);z-index:1100;box-shadow:0 18px 70px #000c}
+body.playing #pause-menu::backdrop{background:#0009;backdrop-filter:blur(2px)}
+#pause-menu form{display:grid;gap:14px}
+.pause-heading{display:grid;gap:4px}.pause-heading h2{font-size:20px}.pause-heading span{font-size:12px;color:#c6d994}
+.resume-action{width:100%;font-size:15px;padding:13px}
+.pause-save-states{border-top:1px solid #385445;padding-top:12px}.pause-save-states h3{font-size:15px;margin:0 0 4px}.pause-save-states .hint{margin:0 0 10px}
+.pause-save-states .state-slots{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pause-save-states .state-slot{padding:10px;min-width:0}.pause-save-states .state-slot .toolbar{gap:5px}.pause-save-states .state-slot button{flex:1;padding:8px 6px;font-size:11px}
+#pause-quick-save{margin-right:auto}
+@media(max-height:620px){body.playing #pause-menu{max-height:94dvh;padding:12px}.pause-save-states .state-slot{padding:7px}.pause-save-states .state-slot p{margin-bottom:5px}#pause-menu form{gap:8px}}
 .state-slots{display:grid;gap:10px}.state-slot{border:1px solid #2b4536;border-radius:10px;padding:12px;background:#0d1c15}
 .state-slot h3{font-size:14px;margin:0 0 5px}.state-slot p{font-size:12px;color:#b9cabe;margin:0 0 10px}.state-slot .toolbar{gap:6px}.state-slot button{font-size:12px;padding:8px 10px}
