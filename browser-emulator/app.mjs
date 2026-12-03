@@ -142,19 +142,27 @@ function resetPointerInput(){
   if(screenPointer!==null&&$('bottom').hasPointerCapture(screenPointer))$('bottom').releasePointerCapture(screenPointer);
   refreshPressedButtons();input();
 }
-let portraitViewport=matchMedia('(orientation: portrait)').matches,orientationResetFrame=0;
+let portraitViewport=matchMedia('(orientation: portrait)').matches,orientationResetFrame=0,orientationResetTimer=0;
 function scheduleOrientationInputReset(){
   cancelAnimationFrame(orientationResetFrame);
-  orientationResetFrame=requestAnimationFrame(()=>{orientationResetFrame=requestAnimationFrame(resetPointerInput);});
+  clearTimeout(orientationResetTimer);
+  // iOS can emit orientationchange before the visual viewport and CSS layout
+  // have reached their final dimensions. Reset once after layout, then again
+  // after Safari's delayed viewport resize has settled.
+  orientationResetFrame=requestAnimationFrame(()=>{orientationResetFrame=requestAnimationFrame(()=>{
+    resetPointerInput();
+    orientationResetTimer=setTimeout(resetPointerInput,180);
+  });});
 }
 function checkViewportOrientation(){
   const next=matchMedia('(orientation: portrait)').matches;
-  if(next===portraitViewport)return;
-  portraitViewport=next;scheduleOrientationInputReset();
+  if(next!==portraitViewport){portraitViewport=next;scheduleOrientationInputReset();}
 }
 addEventListener('orientationchange',()=>{portraitViewport=matchMedia('(orientation: portrait)').matches;scheduleOrientationInputReset();});
-addEventListener('resize',checkViewportOrientation);
+addEventListener('resize',()=>{checkViewportOrientation();scheduleOrientationInputReset();});
+visualViewport?.addEventListener('resize',scheduleOrientationInputReset);
 screen.orientation?.addEventListener('change',()=>{portraitViewport=matchMedia('(orientation: portrait)').matches;scheduleOrientationInputReset();});
+addEventListener('pageshow',scheduleOrientationInputReset);
 addEventListener('blur',()=>{clearInput();if(running&&!readerHandoff)pause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 async function action(fn){try{await fn();}catch(error){busy=false;status(error.message);controls();}}
