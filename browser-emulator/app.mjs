@@ -45,7 +45,7 @@ async function startAudio(){
   audioNode.port.postMessage({reset:true});await audio.resume();
 }
 function pause(){send('pause');clearInput();audioNode?.port.postMessage({reset:true});audio?.suspend().catch(()=>{});}
-function resumeGame(){ $('pause-menu').close();$('save-states-dialog').close();action(async()=>{if(!audioMuted)await startAudio();send('resume');});}
+function resumeGame(){ $('pause-menu').close();action(async()=>{if(!audioMuted)await startAudio();send('resume');});}
 function openPauseMenu(){if(!running)return;pauseMenuRequested=true;pause();}
 function renderStateSlots(options=stateOptions){
   stateOptions=options;const host=$('state-slots');host.replaceChildren();
@@ -66,7 +66,7 @@ function renderStateSlots(options=stateOptions){
   $('save-next-state').disabled=busy||!empty;
   $('save-next-state').textContent=empty?`Save to next empty slot (${Number(empty.slice(-1))})`:'All four slots are full — choose one to overwrite';
 }
-function openSaveStates(){$('pause-menu').close();$('save-states-dialog').showModal();renderStateSlots();send('get-state-options');}
+function openSaveStates(){ $('pause-menu').close();const panel=$('save-states-panel');panel.open=true;renderStateSlots();send('get-state-options');requestAnimationFrame(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}));}
 function clearInput(){pressed.clear();keyboard.clear();touch=[-1,-1];document.querySelectorAll('.pressed').forEach(e=>e.classList.remove('pressed'));input();}
 function input(){let keys=0;for(const k of [...pressed.values(),...keyboard])keys|=1<<k;send('input',{keys,touch});}
 const keyMap={KeyZ:0,KeyX:1,ShiftLeft:2,ShiftRight:2,Enter:3,ArrowRight:4,ArrowLeft:5,ArrowUp:6,ArrowDown:7,KeyW:8,KeyQ:9,KeyS:10,KeyA:11};
@@ -171,8 +171,6 @@ $('resume').onclick=()=>action(async()=>{if(!audioMuted)await startAudio();send(
 $('pause').onclick=openPauseMenu;
 $('pause-resume').onclick=resumeGame;
 $('pause-save-states').onclick=openSaveStates;
-$('states-back').onclick=()=>{$('save-states-dialog').close();$('pause-menu').showModal();};
-$('states-close').onclick=()=>$('save-states-dialog').close();
 $('save-next-state').onclick=()=>{const slot=['slot1','slot2','slot3','slot4'].find(name=>!stateOptions[name]?.at);if(!slot)return;busy=true;controls();send('save-state',{slot});};
 $('reader-link').addEventListener('click',event=>{event.preventDefault();readerHandoff=true;readerTab=window.open('about:blank','_blank');if(!readerTab){readerHandoff=false;status('Allow pop-ups to open Pokémon Reader after the game is safely paused.');return;}busy=true;controls();status('Pausing and saving the current emulator state before opening Reader…');send('pause-for-reader');});
 function updateAudioToggle(){const button=$('audio-toggle');button.classList.toggle('muted',audioMuted);button.setAttribute('aria-pressed',String(audioMuted));button.setAttribute('aria-label',audioMuted?'Unmute game audio':'Mute game audio');button.title=audioMuted?'Unmute game audio':'Mute game audio';}
@@ -237,7 +235,7 @@ worker.onmessage=({data})=>{
       controls();break;
     case 'state-options':stateOptions=data.options||{};renderStateSlots(stateOptions);busy=false;controls();break;
     case 'state-restored':
-      busy=false;$('checkpoint-dialog').close();$('pause-menu').close();$('save-states-dialog').close();checkpointFailures.clear();
+      busy=false;$('checkpoint-dialog').close();$('pause-menu').close();checkpointFailures.clear();
       const restoredLabel=data.slot==='quick'?'Quick Save':data.slot==='auto'?'Automatic recovery':`Save State ${Number(String(data.slot).replace('slot',''))}`;
       $('state-status').dataset.restoredSlot=data.slot;
       $('state-status').textContent=`Restored ${restoredLabel} from ${checkpointTime(data.at)}${data.recovered?' (previous valid copy)':''}.`;
