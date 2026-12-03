@@ -62,9 +62,7 @@ function renderStateSlots(options=stateOptions){
     remove.onclick=()=>{if(!confirm(`Delete Save State ${i}?`))return;busy=true;controls();send('delete-state',{slot});};
     actions.append(save,load,remove);row.append(heading,detail,actions);host.append(row);
   }
-  const empty=Array.from({length:4},(_,i)=>options[`slot${i+1}`]?.at?null:`slot${i+1}`).find(Boolean);
-  $('save-next-state').disabled=busy||!empty;
-  $('save-next-state').textContent=empty?`Save to next empty slot (${Number(empty.slice(-1))})`:'All four slots are full — choose one to overwrite';
+  
 }
 function openSaveStates(){renderStateSlots();send('get-state-options');}
 function clearInput(){pressed.clear();keyboard.clear();touch=[-1,-1];document.querySelectorAll('.pressed').forEach(e=>e.classList.remove('pressed'));input();}
@@ -170,6 +168,7 @@ for(const id of ['reopen','diagnostic'])$(id).onclick=()=>{pause();busy=true;con
 $('resume').onclick=()=>action(async()=>{if(!audioMuted)await startAudio();send('resume');});
 $('pause').onclick=openPauseMenu;
 $('pause-resume').onclick=resumeGame;
+$('pause-exit').onclick=()=>{$('pause-menu').close();document.body.classList.remove('playing');};
 $('pause-save-states-title').textContent='Save States';
 $('pause-quick-save').onclick=()=>{if(busy)return;busy=true;controls();$('pause-recovery-status').textContent='Quick Save: Saving…';send('quick-save');};
 $('reader-link').addEventListener('click',event=>{event.preventDefault();readerHandoff=true;readerTab=window.open('about:blank','_blank');if(!readerTab){readerHandoff=false;status('Allow pop-ups to open Pokémon Reader after the game is safely paused.');return;}busy=true;controls();status('Pausing and saving the current emulator state before opening Reader…');send('pause-for-reader');});
