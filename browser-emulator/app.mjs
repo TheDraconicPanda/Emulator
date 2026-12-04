@@ -163,8 +163,32 @@ addEventListener('resize',()=>{checkViewportOrientation();scheduleOrientationInp
 visualViewport?.addEventListener('resize',scheduleOrientationInputReset);
 screen.orientation?.addEventListener('change',()=>{portraitViewport=matchMedia('(orientation: portrait)').matches;scheduleOrientationInputReset();});
 addEventListener('pageshow',scheduleOrientationInputReset);
-addEventListener('blur',()=>{clearInput();if(running&&!readerHandoff)pause();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+let resumeAfterForeground=false;
+function resumeAfterBackground(){
+  if(!resumeAfterForeground||document.hidden||!loaded||readerHandoff||$('pause-menu').open)return;
+  resumeAfterForeground=false;
+  resetPointerInput();
+  // Resume the emulation worker immediately. Audio may still require a user
+  // gesture on iOS, so audio recovery must never block game execution.
+  send('resume');
+  if(!audioMuted)startAudio().catch(()=>{});
+}
+addEventListener('blur',()=>{
+  clearInput();
+  if(running&&!readerHandoff&&!$('pause-menu').open){
+    resumeAfterForeground=true;
+    pause();
+  }
+});
+addEventListener('focus',resumeAfterBackground);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    if(running&&!readerHandoff&&!$('pause-menu').open){
+      resumeAfterForeground=true;
+      pause();
+    }
+  }else resumeAfterBackground();
+});
 async function action(fn){try{await fn();}catch(error){busy=false;status(error.message);controls();}}
 $('rom').onchange=()=>action(async()=>{const file=$('rom').files[0];if(!file)return;
   storageInfo(true);
