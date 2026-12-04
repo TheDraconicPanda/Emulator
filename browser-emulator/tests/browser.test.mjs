@@ -114,6 +114,12 @@ test('real Chromium: WASM worker, phone controls, raw import/export, fenced dura
     await evaluate(`document.querySelector('#reopen').click()`);await until(()=>evaluate(`document.querySelector('#checkpoint-dialog').open`),'reopen state chooser');
     await evaluate(`document.querySelector('#resume-latest').click()`);await until(()=>evaluate(`document.querySelector('#state-status')?.dataset.restoredSlot==='auto'`),'offline automatic-state restore');
     await evaluate(`document.querySelector('#resume').click()`);await until(()=>evaluate(`document.querySelector('#run-state').textContent==='Running'`),'offline play');
+    // Backgrounding pauses safely; returning to the foreground must resume
+    // the same live session without requiring a manual pause-menu round trip.
+    await command('Emulation.setPageVisibilityState',{visibilityState:'hidden'});
+    await until(()=>evaluate(`document.querySelector('#run-state').textContent==='Paused'`),'background pauses emulator');
+    await command('Emulation.setPageVisibilityState',{visibilityState:'visible'});
+    await until(()=>evaluate(`document.querySelector('#run-state').textContent==='Running'`),'foreground automatically resumes emulator');
     // Rotate while gameplay is active, then return to portrait without pausing.
     // The touch target must still receive a fresh pointer after the layout changes.
     await command('Emulation.setDeviceMetricsOverride',{width:932,height:430,deviceScaleFactor:1,mobile:true});
