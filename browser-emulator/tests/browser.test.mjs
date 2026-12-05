@@ -53,6 +53,9 @@ test('real Chromium: WASM worker, phone controls, raw import/export, fenced dura
     assert.equal(await evaluate(`document.querySelector('[data-key="0"]').classList.contains('pressed')`),false);
     await until(()=>evaluate(`document.querySelector('#metrics').textContent.includes('real time')`),'metrics');
     await evaluate(`document.querySelector('#pause').click()`);await until(()=>evaluate(`document.querySelector('#run-state').textContent==='Paused'`),'pause');
+    await until(()=>evaluate(`document.querySelector('#pause-menu').open`),'pause menu opens');
+    await evaluate(`document.querySelector('#state-slots button').click()`);
+    assert.equal(await evaluate(`document.querySelector('#pause-menu').open`),true,'save-state action does not dismiss pause menu');
     // Load original code using the same local file picker as a player cartridge.
     const doc=await command('DOM.getDocument');const picker=await command('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'#rom'});
     await command('DOM.setFileInputFiles',{nodeId:picker.nodeId,files:[romPath]});
