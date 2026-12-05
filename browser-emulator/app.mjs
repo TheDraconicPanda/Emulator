@@ -54,11 +54,11 @@ function renderStateSlots(options=stateOptions){
     const heading=document.createElement('h3');heading.textContent=`Save State ${i}`;
     const detail=document.createElement('p');detail.textContent=info?.at?`Saved ${checkpointTime(info.at)}${info.recovered?' · recovered previous copy':''} · ${(info.length/1048576).toFixed(1)} MiB`:info?.error?`Unavailable: ${info.error}`:'Empty';
     const actions=document.createElement('div');actions.className='toolbar';
-    const save=document.createElement('button');save.textContent=info?.at?'Overwrite':info?.error?'Replace invalid':'Save here';save.disabled=busy;
+    const save=document.createElement('button');save.type='button';save.textContent=info?.at?'Overwrite':info?.error?'Replace invalid':'Save here';save.disabled=busy;
     save.onclick=()=>{if((info?.at||info?.error)&&!confirm(`${info?.at?'Overwrite':'Replace'} Save State ${i}? This cannot be undone.`))return;busy=true;controls();detail.textContent='Capturing and saving…';send('save-state',{slot});};
-    const load=document.createElement('button');load.textContent='Load';load.disabled=busy||!info?.at||!!info?.error;
+    const load=document.createElement('button');load.type='button';load.textContent='Load';load.disabled=busy||!info?.at||!!info?.error;
     load.onclick=()=>{if(!confirm(`Load Save State ${i}? Your current session will first be saved to Automatic Recovery.`))return;busy=true;controls();send('restore-state',{slot});};
-    const remove=document.createElement('button');remove.textContent='Delete';remove.disabled=busy||(!info?.at&&!info?.error);
+    const remove=document.createElement('button');remove.type='button';remove.textContent='Delete';remove.disabled=busy||(!info?.at&&!info?.error);
     remove.onclick=()=>{if(!confirm(`Delete Save State ${i}?`))return;busy=true;controls();send('delete-state',{slot});};
     actions.append(save,load,remove);row.append(heading,detail,actions);host.append(row);
   }
