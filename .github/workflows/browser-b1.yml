@@ -35,6 +35,10 @@ jobs:
         run: |
           node browser-emulator/scripts/build-core.mjs
           node browser-emulator/scripts/prepare.mjs
+      - name: Fail if committed offline assets are stale
+        run: |
+          git diff --exit-code -- browser-emulator/offline-assets.json browser-emulator/sw.js || {
+            echo "::error::offline-assets.json / sw.js are out of date. Run node browser-emulator/scripts/prepare.mjs and commit them."; exit 1; }
       - name: Verify rebuilt WASM, parsers and offline assets in Chromium
         env:
           CHROMIUM_PATH: google-chrome

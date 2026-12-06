@@ -113,6 +113,12 @@ async function openROM(rom,isDiagnostic=false,retained={}){
   const checkpoints=isDiagnostic?{}:await store.stateOptions(key,CORE_REVISION);
   send('loaded',{diagnostic,hasSave:!!saved,recovered:!!saved?.recovered,checkpoints,romBytes:rom?.length||0,gameCode:isDiagnostic?'TEST':String.fromCharCode(...rom.slice(12,16))});
 }
+// Messages written for the user. Anything else (raw IndexedDB/quota errors) is
+// replaced by a generic storage warning so internals are not shown.
+const SAFE_ERRORS=['This ROM','No retained','Choose','Load the matching','Retry cartridge-save','Full-state checkpoints require',
+  'A full-state checkpoint is already','The emulator could not serialize','No saved checkpoint','The checkpoint could not',
+  'This checkpoint is incompatible','The core rejected','Core rejected','Retained ROM unavailable','Insufficient browser memory',
+  'Unknown emulator checkpoint slot','Only user-managed','No pending checkpoint','Stored save checksums failed','The automatic recovery checkpoint','The Quick Save checkpoint','The Save State'];
 // Serialize commands, particularly imports/switches with pending storage writes.
 let chain=Promise.resolve();
 onmessage=({data})=>{
@@ -157,6 +163,6 @@ onmessage=({data})=>{
         lastRevision=core._b1_revision();await copySave(true);send('imported');break;
       }
     }
-  }).catch(error=>{pause();send('error',{message:error.message.startsWith('This ROM')||error.message.startsWith('No retained')||error.message.startsWith('Choose')||error.message.startsWith('Load the matching')||error.message.startsWith('Retry persistence')?error.message:'Operation failed. Storage may be full or unavailable. Current data is retained where possible; export your save before reloading.'});});
+  }).catch(error=>{pause();send('error',{message:SAFE_ERRORS.some(prefix=>error.message.startsWith(prefix))?error.message:'Operation failed. Storage may be full or unavailable. Current data is retained where possible; export your save before reloading.'});});
 };
 (async()=>{const last=await store.get('roms','last');const retained=!!(last&&await store.get('roms',last));send('ready',{hasRetainedROM:retained});})().catch(()=>send('ready',{hasRetainedROM:false}));

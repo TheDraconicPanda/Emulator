@@ -4,10 +4,12 @@ const $=id=>document.getElementById(id);
 const status=message=>$('status').textContent=message;
 const worker=new Worker(new URL('./worker.mjs',import.meta.url),{type:'module'});
 let gameCode=null,loaded=false,isDiagnostic=false,running=false,busy=false,pressed=new Map(),keyboard=new Set(),touch=[-1,-1],checkpointFailures=new Set(),readerHandoff=false,readerTab=null,pauseMenuRequested=false,stateOptions={};
-const settings={autoLoadROM:localStorage.getItem('b1-auto-load-rom')!=='false',autoLoadState:localStorage.getItem('b1-auto-load-state')!=='false'};
+// localStorage can throw (blocked site data, some private modes); settings are a convenience only.
+const prefs={read(key){try{return localStorage.getItem(key);}catch{return null;}},write(key,value){try{localStorage.setItem(key,value);}catch{}}};
+const settings={autoLoadROM:prefs.read('b1-auto-load-rom')!=='false',autoLoadState:prefs.read('b1-auto-load-state')!=='false'};
 $('auto-load-rom').checked=settings.autoLoadROM;$('auto-load-state').checked=settings.autoLoadState;
-$('auto-load-rom').onchange=()=>{settings.autoLoadROM=$('auto-load-rom').checked;localStorage.setItem('b1-auto-load-rom',String(settings.autoLoadROM));};
-$('auto-load-state').onchange=()=>{settings.autoLoadState=$('auto-load-state').checked;localStorage.setItem('b1-auto-load-state',String(settings.autoLoadState));};
+$('auto-load-rom').onchange=()=>{settings.autoLoadROM=$('auto-load-rom').checked;prefs.write('b1-auto-load-rom',String(settings.autoLoadROM));};
+$('auto-load-state').onchange=()=>{settings.autoLoadState=$('auto-load-state').checked;prefs.write('b1-auto-load-state',String(settings.autoLoadState));};
 let audio=null,audioNode=null,audioGain=null,audioMuted=true,audioHealth={},metrics={},saveHealth={},stateHealth={},presentations=0,presentationStart=0,presentationRate=0;
 const capabilities={secureContext:isSecureContext,wasm:typeof WebAssembly==='object',worker:typeof Worker==='function',
   audioWorklet:typeof AudioWorkletNode==='function',indexedDB:!!globalThis.indexedDB,serviceWorker:'serviceWorker'in navigator,

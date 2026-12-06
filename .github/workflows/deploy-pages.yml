@@ -55,10 +55,14 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
+      - name: Stage only explicit public assets
+        run: |
+          node --input-type=module -e "import fs from 'node:fs';import path from 'node:path';let m=JSON.parse(fs.readFileSync('browser-emulator/offline-assets.json'));for(let f of [...m.files.filter(f=>f!=='./'),'sw.js','offline-assets.json','source.zip']){let out=path.join('work/pages',f);fs.mkdirSync(path.dirname(out),{recursive:true});fs.copyFileSync(path.join('browser-emulator',f),out);}"
+
       - name: Upload browser app
         uses: actions/upload-pages-artifact@v3
         with:
-          path: browser-emulator
+          path: work/pages
 
       - name: Deploy to GitHub Pages
         id: deployment
