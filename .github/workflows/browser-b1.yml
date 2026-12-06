@@ -20,6 +20,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # Runs against the committed files, before the core is rebuilt. A fresh WASM
+      # build is not byte-identical to the committed one, so a post-build diff
+      # cannot be used; this catches hashes that drifted from the committed assets.
+      - name: Verify committed offline assets match their recorded hashes
+        run: node --test browser-emulator/tests/core.test.mjs
       - uses: mymindstorm/setup-emsdk@v14
         with:
           version: '4.0.10'

@@ -1,5 +1,5 @@
 {
-  "version": "b1-3af99742d04e3c8b",
+  "version": "b1-a7a4647b3820e467",
   "files": [
     "./",
     "index.html",
@@ -35,12 +35,12 @@
     "vendor/reader/js/data/games/leafgreen/reader-reference.js"
   ],
   "hashes": {
-    "index.html": "e2fcca56b2d1b9a1f9f981a5ae7a4ec56ecdeded22e5ce509ebd4cf6cabbd1ab",
-    "style.css": "b1e20356f4ccaf4dfdd269db71e41dda60023bee145cee5f8b6794a2eacf3e71",
-    "app.mjs": "1e3269ca98f87cacf29b589b5c33095cea8866305a79e36c9852b739f717fd4b",
-    "worker.mjs": "97b5e9675aa9f728890ae98f99af5ba5f04dfe9a1279c664e303a081837e4a9d",
+    "index.html": "d37243d601de93719c28f23a6ddd17b1219842fb4f04af56e3e47fb4e63cd36c",
+    "style.css": "f15298670a9313401fdbe84b0a953b5e7c686817fdc0ee49b31427c4f53bbe8a",
+    "app.mjs": "5b1274c666eaec5155ff9f2561a3081a513e7d2037e4359d8474a1365a31718a",
+    "worker.mjs": "320e73400f53428f31268e183121b27306b8a2796aabcae5965f401c874dc8e4",
     "timing.mjs": "186fb1e3fec43f21736bdd59e2fd6dd4ad090130b86a552ab8f0d5a2caa581af",
-    "storage.mjs": "e1a0f3a5e69a05f753c8cd9c57aa56a8b024a67e15089f9b62a89f48383953e3",
+    "storage.mjs": "2abe8fa46a1408cfb134e93e4fa098f3ae13a576cae057082b4078c21b816ba6",
     "audio-worklet.js": "fca4ca28a7991fa32259794b92c8a4f48b8d8b6bf1303dc860507841e3e393a4",
     "manifest.webmanifest": "f2b8a8b46db9cf0e0cba939e2c7df8eb0c3afb0f804d9c23bc019f52828f30ab",
     "icon.png": "16c94379c31da29ac92e99e7c8c410638bf47b4c49f86686029b7d34ed378192",
