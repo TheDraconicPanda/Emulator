@@ -203,7 +203,14 @@ $('pause').onclick=openPauseMenu;
 $('pause-resume').onclick=resumeGame;
 $('pause-exit').onclick=()=>{$('pause-menu').close();document.body.classList.remove('playing');};
 $('pause-quick-save').onclick=()=>{if(busy||$('pause-quick-save').disabled)return;$('pause-quick-save').disabled=true;$('pause-recovery-status').textContent='Quick Save: Saving…';send('quick-save');};
-$('reader-link').addEventListener('click',event=>{event.preventDefault();readerHandoff=true;readerTab=window.open('about:blank','_blank');if(!readerTab){readerHandoff=false;status('Allow pop-ups to open Pokémon Reader after the game is safely paused.');return;}busy=true;controls();status('Pausing and saving the current emulator state before opening Reader…');send('pause-for-reader');});
+$('reader-link').addEventListener('click',event=>{
+  event.preventDefault();
+  if(!loaded||isDiagnostic){status('Load a Pokémon SoulSilver or Platinum cartridge before opening Reader.');return;}
+  if(!['CPUE','IPGE'].includes(gameCode)){status('Direct Reader integration currently supports Pokémon SoulSilver and Platinum.');return;}
+  readerHandoff=true;readerTab=window.open('about:blank','_blank');
+  if(!readerTab){readerHandoff=false;status('Allow pop-ups to open Pokémon Reader after the game is safely paused.');return;}
+  busy=true;controls();status('Pausing and saving the current emulator state before opening Reader…');send('pause-for-reader');
+});
 function updateAudioToggle(){const button=$('audio-toggle');button.classList.toggle('muted',audioMuted);button.setAttribute('aria-pressed',String(audioMuted));button.setAttribute('aria-label',audioMuted?'Unmute game audio':'Mute game audio');button.title=audioMuted?'Unmute game audio':'Mute game audio';}
 $('audio-toggle').onclick=()=>{audioMuted=!audioMuted;if(audioGain)audioGain.gain.setTargetAtTime(audioMuted?0:1,audio?.currentTime||0,.012);updateAudioToggle();if(!audioMuted)action(async()=>{await startAudio();});};
 updateAudioToggle();
