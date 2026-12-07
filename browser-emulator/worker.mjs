@@ -137,7 +137,7 @@ onmessage=({data})=>{
         if(saveQueue)await copySave(true);
         if(saveQueue)await saveQueue.flush();
         if(key&&!diagnostic)await saveCheckpoint('auto');
-        send('reader-ready');
+        send('reader-ready',{romHash:key});
         break;
       case 'persist':if(saveQueue){await store.lease(key);await saveQueue.flush();await copySave(true);}break;
       case 'quick-save':try{await saveCheckpoint('quick');}catch(error){checkpointInfo('quick',{state:'failed',at:Date.now(),message:error.message});}break;
