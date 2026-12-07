@@ -1,3 +1,4 @@
+# Deployment refresh after merging the Reader cartridge-save handoff.
 name: Deploy browser emulator to GitHub Pages
 
 on:
