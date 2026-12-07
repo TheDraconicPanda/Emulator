@@ -276,7 +276,14 @@ worker.onmessage=({data})=>{
       let validation='Reader check unavailable for this game';
       if(['CPUE','IPGE'].includes(gameCode)){const parsed=detectSave(data.bytes);validation=parsed.valid?'Reader parser validated this exported snapshot':'Reader validation failed: the game may not have finished saving. Keep this raw recovery copy and retry after a completed in-game save.';}
       download(data.bytes,'reader-b1-cartridge.sav');status(validation+'. Export pauses emulation.');break;}
-    case 'reader-ready':if(readerTab&&!readerTab.closed)readerTab.location.href='https://thedraconicpanda.github.io/pokemon-reader/';readerTab=null;readerHandoff=false;busy=false;controls();status('Emulator paused and full-state checkpoint persisted. Pokémon Reader opened in a new tab.');break;
+    case 'reader-ready':{
+      if(readerTab&&!readerTab.closed){
+        const query=new URLSearchParams({source:'emulator',romHash:data.romHash||'',gameCode:gameCode||''});
+        readerTab.location.href=`https://thedraconicpanda.github.io/pokemon-reader/?${query}`;
+      }
+      readerTab=null;readerHandoff=false;busy=false;controls();
+      status('Emulator paused and full-state checkpoint persisted. Opening Reader with the current cartridge save…');break;
+    }
     case 'imported':busy=false;controls();status('Validated raw save imported and persisted. Cartridge restarted; tap Resume.');break;
     case 'error':if(readerHandoff){if(readerTab&&!readerTab.closed)readerTab.close();readerTab=null;readerHandoff=false;}busy=false;status(data.message);controls();break;
   }
