@@ -203,7 +203,14 @@ $('pause').onclick=openPauseMenu;
 $('pause-resume').onclick=resumeGame;
 $('pause-exit').onclick=()=>{$('pause-menu').close();document.body.classList.remove('playing');};
 $('pause-quick-save').onclick=()=>{if(busy||$('pause-quick-save').disabled)return;$('pause-quick-save').disabled=true;$('pause-recovery-status').textContent='Quick Save: Saving…';send('quick-save');};
-$('reader-link').addEventListener('click',event=>{event.preventDefault();readerHandoff=true;readerTab=window.open('about:blank','_blank');if(!readerTab){readerHandoff=false;status('Allow pop-ups to open Pokémon Reader after the game is safely paused.');return;}busy=true;controls();status('Pausing and saving the current emulator state before opening Reader…');send('pause-for-reader');});
+$('reader-link').addEventListener('click',event=>{
+  event.preventDefault();
+  if(!loaded||isDiagnostic){status('Load a Pokémon SoulSilver or Platinum cartridge before opening Reader.');return;}
+  if(!['CPUE','IPGE'].includes(gameCode)){status('Direct Reader integration currently supports Pokémon SoulSilver and Platinum.');return;}
+  readerHandoff=true;readerTab=window.open('about:blank','_blank');
+  if(!readerTab){readerHandoff=false;status('Allow pop-ups to open Pokémon Reader after the game is safely paused.');return;}
+  busy=true;controls();status('Pausing and saving the current emulator state before opening Reader…');send('pause-for-reader');
+});
 function updateAudioToggle(){const button=$('audio-toggle');button.classList.toggle('muted',audioMuted);button.setAttribute('aria-pressed',String(audioMuted));button.setAttribute('aria-label',audioMuted?'Unmute game audio':'Mute game audio');button.title=audioMuted?'Unmute game audio':'Mute game audio';}
 $('audio-toggle').onclick=()=>{audioMuted=!audioMuted;if(audioGain)audioGain.gain.setTargetAtTime(audioMuted?0:1,audio?.currentTime||0,.012);updateAudioToggle();if(!audioMuted)action(async()=>{await startAudio();});};
 updateAudioToggle();
@@ -276,7 +283,14 @@ worker.onmessage=({data})=>{
       let validation='Reader check unavailable for this game';
       if(['CPUE','IPGE'].includes(gameCode)){const parsed=detectSave(data.bytes);validation=parsed.valid?'Reader parser validated this exported snapshot':'Reader validation failed: the game may not have finished saving. Keep this raw recovery copy and retry after a completed in-game save.';}
       download(data.bytes,'reader-b1-cartridge.sav');status(validation+'. Export pauses emulation.');break;}
-    case 'reader-ready':if(readerTab&&!readerTab.closed)readerTab.location.href='https://thedraconicpanda.github.io/pokemon-reader/';readerTab=null;readerHandoff=false;busy=false;controls();status('Emulator paused and full-state checkpoint persisted. Pokémon Reader opened in a new tab.');break;
+    case 'reader-ready':{
+      if(readerTab&&!readerTab.closed){
+        const query=new URLSearchParams({source:'emulator',romHash:data.romHash||'',gameCode:gameCode||''});
+        readerTab.location.href=`https://thedraconicpanda.github.io/pokemon-reader/?${query}`;
+      }
+      readerTab=null;readerHandoff=false;busy=false;controls();
+      status('Emulator paused and full-state checkpoint persisted. Opening Reader with the current cartridge save…');break;
+    }
     case 'imported':busy=false;controls();status('Validated raw save imported and persisted. Cartridge restarted; tap Resume.');break;
     case 'error':if(readerHandoff){if(readerTab&&!readerTab.closed)readerTab.close();readerTab=null;readerHandoff=false;}busy=false;status(data.message);controls();break;
   }
