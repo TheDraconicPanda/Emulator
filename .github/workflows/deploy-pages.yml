@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "browser-emulator/**"
+      - "reader-dependency/**"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -52,6 +53,11 @@ jobs:
         run: |
           node browser-emulator/scripts/build-core.mjs
           node browser-emulator/scripts/prepare.mjs
+
+      - name: Verify Browser B1 before deployment
+        env:
+          CHROMIUM_PATH: google-chrome
+        run: node --test browser-emulator/tests/*.test.mjs
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
