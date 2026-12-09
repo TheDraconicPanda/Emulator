@@ -22,7 +22,10 @@ test('Reader receives the active ROM hash only after cartridge and recovery save
     'handoff must flush the cartridge save and automatic checkpoint before reporting ready');
 });
 
-test('Reader handoff carries a ROM identity and the game code in the destination URL', () => {
+test('Reader and Planner handoffs carry the ROM identity and game code to the selected destination', () => {
   assert.match(app, /new URLSearchParams\(\{source:'emulator',romHash:data\.romHash\|\|'',gameCode:gameCode\|\|''\}\)/);
-  assert.match(app, /pokemon-reader\/\?\$\{query\}/);
+  assert.match(app, /const destination=handoffTarget==='planner'/);
+  assert.match(app, /pokemon-reader\/team-planner\//);
+  assert.match(app, /pokemon-reader\/\'/);
+  assert.match(app, /readerTab\.location\.href=\x60\$\{destination\}\?\$\{query\}\x60/);
 });
