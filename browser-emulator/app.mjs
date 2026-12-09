@@ -13,7 +13,7 @@ $('auto-load-state').onchange=()=>{settings.autoLoadState=$('auto-load-state').c
 let audio=null,audioNode=null,audioGain=null,audioMuted=true,audioHealth={},metrics={},saveHealth={},stateHealth={},presentations=0,presentationStart=0,presentationRate=0;
 const capabilities={secureContext:isSecureContext,wasm:typeof WebAssembly==='object',worker:typeof Worker==='function',
   audioWorklet:typeof AudioWorkletNode==='function',indexedDB:!!globalThis.indexedDB,serviceWorker:'serviceWorker'in navigator,
-  persistentStorage:!!navigator.storage?.persist,standalone:matchMedia('(display-mode: standalone)').matches||!!navigator.standalone,
+  persistentStorageAPI:typeof navigator.storage?.persist==='function',standalone:matchMedia('(display-mode: standalone)').matches||!!navigator.standalone,
   crossOriginIsolated:globalThis.crossOriginIsolated||false,webLocks:!!navigator.locks,threadedBuild:false};
 $('capabilities').textContent=Object.entries(capabilities).map(([k,v])=>`${k}: ${v?'yes':'no'}`).join(' · ');
 const contexts=[$('top'),$('bottom')].map(c=>c.getContext('2d',{alpha:false}));
