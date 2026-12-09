@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import factory from './vendor/b1.mjs';
-import {Store,SaveQueue,StateQueue,digest,STATE_MAJOR,STATE_MINOR} from './storage.mjs';
+import {Store,SaveQueue,StateQueue,flushQueues,digest,STATE_MAJOR,STATE_MINOR} from './storage.mjs';
 import {Pacer,Metrics} from './timing.mjs';
 const send=(type,data={},transfer=[])=>postMessage({type,...data},transfer);
 const CORE_REVISION='b86390e4428bf38ce4c1ce0e9ca446d6d25955e8';
@@ -93,7 +93,7 @@ function tick(){
 }
 async function openROM(rom,isDiagnostic=false,retained={}){
   pause();await copySave();if(saveQueue)await saveQueue.flush();
-  for(const queue of Object.values(stateQueues))try{await queue.flush();}catch{}
+  await flushQueues(stateQueues);
   // Stop renewing and release the browser-wide writer lock before awaiting
   // IndexedDB. Reopening the same retained ROM must be able to reacquire it.
   clearInterval(leaseTimer);releaseLock?.();releaseLock=null;
