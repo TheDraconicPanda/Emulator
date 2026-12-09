@@ -40,9 +40,9 @@ The app is compatible with a repository subdirectory and has a scoped service
 worker and manifest. GitHub hosts only the app and corresponding source; selected
 ROMs and saves remain on the phone.
 
-The migration workflow verifies and packages assets; it does not deploy Pages.
-Configure a standalone HTTPS host before iPhone WebKit acceptance. No public
-Emulator URL is asserted by this repository migration.
+GitHub Actions deploys Browser B1 to [the Emulator GitHub Pages site](https://thedraconicpanda.github.io/Emulator/). The deployment workflow rebuilds the pinned core, regenerates the offline asset inventory and corresponding-source archive, then publishes only the explicit public asset list. The app is served from the site root, so its service worker and manifest remain scoped to the Emulator app.
+
+The Pages deployment provides the stable HTTPS origin needed for iPhone setup. It does **not** establish iPhone WebKit acceptance: real-device gameplay, save persistence, audio, thermal behavior and battery use remain pending.
 
 After an HTTPS host is configured, open its app URL in Safari and follow the
 steps below. Your PC does not need to stay running for hosted setup or later
