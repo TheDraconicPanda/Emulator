@@ -9,8 +9,10 @@ test('ROM switch must commit every pending full-state queue before releasing the
   const open=worker.match(/async function openROM\([\s\S]*?\n\}/)?.[0];
   assert.ok(open,'openROM transition exists');
   const drain=open.indexOf('await flushQueues(stateQueues)');
+  const leaseRelease=open.indexOf('await store.lease(key,true)');
   const release=open.indexOf('releaseLock?.()');
-  assert.ok(drain>=0&&release>drain,'all recovery and user checkpoint queues must drain before the old ROM lock is released');
+  assert.ok(drain>=0&&leaseRelease>drain&&release>leaseRelease,
+    'checkpoint queues and the IndexedDB lease must finish before the browser lock is released');
   assert.doesNotMatch(open,/for\(const queue of Object\.values\(stateQueues\)\)try\{await queue\.flush\(\);\}catch\{\}/,
     'failed checkpoint writes must not be silently discarded during a ROM switch');
 });
