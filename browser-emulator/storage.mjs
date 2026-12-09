@@ -16,6 +16,12 @@ function validStateBytes(bytes,meta,romHash,slot,coreRevision){
     meta?.romHash===romHash&&meta?.slot===slot&&meta?.coreRevision===coreRevision&&
     meta?.major===STATE_MAJOR&&meta?.minor===view.getUint16(6,true);
 }
+export async function flushQueues(queues){
+  const results=await Promise.allSettled(Object.values(queues).map(queue=>queue.flush()));
+  const failed=results.find(result=>result.status==='rejected');
+  if(failed)throw failed.reason;
+}
+
 export class Store {
   constructor(db,owner=crypto.randomUUID()){this.db=db;this.owner=owner;}
   static async open(name='reader-browser-b1'){return new Promise((resolve,reject)=>{
