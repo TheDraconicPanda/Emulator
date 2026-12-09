@@ -94,10 +94,12 @@ function tick(){
 async function openROM(rom,isDiagnostic=false,retained={}){
   pause();await copySave();if(saveQueue)await saveQueue.flush();
   await flushQueues(stateQueues);
-  // Stop renewing and release the browser-wide writer lock before awaiting
-  // IndexedDB. Reopening the same retained ROM must be able to reacquire it.
-  clearInterval(leaseTimer);releaseLock?.();releaseLock=null;
+  // Stop renewing, release the IndexedDB lease, then release the browser-wide
+  // lock. This avoids a window where another tab owns the Web Lock but cannot
+  // acquire the still-live IndexedDB lease from this session.
+  clearInterval(leaseTimer);
   if(key&&!diagnostic)await store.lease(key,true);
+  releaseLock?.();releaseLock=null;
   key=null;saveQueue=null;diagnostic=false;
   const next=isDiagnostic?'diagnostic':retained.key||await digest(rom);let saved=null;
   if(!isDiagnostic){const exclusive=await lockROM(next);await store.lease(next,false,exclusive);saved=await store.loadSave(next);}
