@@ -1,5 +1,5 @@
 {
-  "version": "b1-0f095080951b183c",
+  "version": "b1-3738861a7f508626",
   "files": [
     "./",
     "index.html",
@@ -35,9 +35,9 @@
     "vendor/reader/js/data/games/leafgreen/reader-reference.js"
   ],
   "hashes": {
-    "index.html": "d37243d601de93719c28f23a6ddd17b1219842fb4f04af56e3e47fb4e63cd36c",
+    "index.html": "cb00caa89bd1694c396c4743eed6b0162386352621713397aba2280096bcad34",
     "style.css": "f15298670a9313401fdbe84b0a953b5e7c686817fdc0ee49b31427c4f53bbe8a",
-    "app.mjs": "4a74d7cceab1e5323a3a0f2f736301c317f0aefa97042e45c65440bbdb71a9cf",
+    "app.mjs": "cf7e9be88a89b47d5b7fcc171517dad2bc08f574ebff7ad8fec3e2882e23f27c",
     "worker.mjs": "f302626dd8f02c7254450b2a69d31102a94654c61bb645e7b354ce412531832b",
     "timing.mjs": "186fb1e3fec43f21736bdd59e2fd6dd4ad090130b86a552ab8f0d5a2caa581af",
     "storage.mjs": "2abe8fa46a1408cfb134e93e4fa098f3ae13a576cae057082b4078c21b816ba6",

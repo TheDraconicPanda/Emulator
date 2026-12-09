@@ -3,7 +3,7 @@ import {detectSave} from './vendor/reader/js/saves/index.js';
 const $=id=>document.getElementById(id);
 const status=message=>$('status').textContent=message;
 const worker=new Worker(new URL('./worker.mjs',import.meta.url),{type:'module'});
-let gameCode=null,loaded=false,isDiagnostic=false,running=false,busy=false,pressed=new Map(),keyboard=new Set(),touch=[-1,-1],checkpointFailures=new Set(),readerHandoff=false,readerTab=null,pauseMenuRequested=false,stateOptions={};
+let gameCode=null,loaded=false,isDiagnostic=false,running=false,busy=false,pressed=new Map(),keyboard=new Set(),touch=[-1,-1],checkpointFailures=new Set(),readerHandoff=false,readerTab=null,handoffTarget='reader',pauseMenuRequested=false,stateOptions={};
 // localStorage can throw (blocked site data, some private modes); settings are a convenience only.
 const prefs={read(key){try{return localStorage.getItem(key);}catch{return null;}},write(key,value){try{localStorage.setItem(key,value);}catch{}}};
 const settings={autoLoadROM:prefs.read('b1-auto-load-rom')!=='false',autoLoadState:prefs.read('b1-auto-load-state')!=='false'};
@@ -203,14 +203,15 @@ $('pause').onclick=openPauseMenu;
 $('pause-resume').onclick=resumeGame;
 $('pause-exit').onclick=()=>{$('pause-menu').close();document.body.classList.remove('playing');};
 $('pause-quick-save').onclick=()=>{if(busy||$('pause-quick-save').disabled)return;$('pause-quick-save').disabled=true;$('pause-recovery-status').textContent='Quick Save: Saving…';send('quick-save');};
-$('reader-link').addEventListener('click',event=>{
-  event.preventDefault();
-  if(!loaded||isDiagnostic){status('Load a Pokémon SoulSilver or Platinum cartridge before opening Reader.');return;}
-  if(!['CPUE','IPGE'].includes(gameCode)){status('Direct Reader integration currently supports Pokémon SoulSilver and Platinum.');return;}
-  readerHandoff=true;readerTab=window.open('about:blank','_blank');
-  if(!readerTab){readerHandoff=false;status('Allow pop-ups to open Pokémon Reader after the game is safely paused.');return;}
-  busy=true;controls();status('Pausing and saving the current emulator state before opening Reader…');send('pause-for-reader');
-});
+function openCompanion(target){
+  if(!loaded||isDiagnostic){status('Load a Pokémon SoulSilver or Platinum cartridge before opening a companion tool.');return;}
+  if(!['CPUE','IPGE'].includes(gameCode)){status('Direct Reader and Planner integration currently supports Pokémon SoulSilver and Platinum.');return;}
+  readerHandoff=true;handoffTarget=target;readerTab=window.open('about:blank','_blank');
+  if(!readerTab){readerHandoff=false;status('Allow pop-ups to open the selected tool after the game is safely paused.');return;}
+  busy=true;controls();status(`Pausing and saving the current emulator state before opening ${target==='planner'?'Team Planner':'Reader'}…`);send('pause-for-reader');
+}
+$('reader-link').addEventListener('click',event=>{event.preventDefault();openCompanion('reader');});
+$('planner-link').addEventListener('click',event=>{event.preventDefault();openCompanion('planner');});
 function updateAudioToggle(){const button=$('audio-toggle');button.classList.toggle('muted',audioMuted);button.setAttribute('aria-pressed',String(audioMuted));button.setAttribute('aria-label',audioMuted?'Unmute game audio':'Mute game audio');button.title=audioMuted?'Unmute game audio':'Mute game audio';}
 $('audio-toggle').onclick=()=>{audioMuted=!audioMuted;if(audioGain)audioGain.gain.setTargetAtTime(audioMuted?0:1,audio?.currentTime||0,.012);updateAudioToggle();if(!audioMuted)action(async()=>{await startAudio();});};
 updateAudioToggle();
@@ -286,10 +287,14 @@ worker.onmessage=({data})=>{
     case 'reader-ready':{
       if(readerTab&&!readerTab.closed){
         const query=new URLSearchParams({source:'emulator',romHash:data.romHash||'',gameCode:gameCode||''});
-        readerTab.location.href=`https://thedraconicpanda.github.io/pokemon-reader/?${query}`;
+        const destination=handoffTarget==='planner'
+          ? 'https://thedraconicpanda.github.io/pokemon-reader/team-planner/'
+          : 'https://thedraconicpanda.github.io/pokemon-reader/';
+        readerTab.location.href=`${destination}?${query}`;
       }
-      readerTab=null;readerHandoff=false;busy=false;controls();
-      status('Emulator paused and full-state checkpoint persisted. Opening Reader with the current cartridge save…');break;
+      const destinationName=handoffTarget==='planner'?'Team Planner':'Reader';
+      readerTab=null;readerHandoff=false;handoffTarget='reader';busy=false;controls();
+      status(`Emulator paused and full-state checkpoint persisted. Opening ${destinationName} with the current cartridge save…`);break;
     }
     case 'imported':busy=false;controls();status('Validated raw save imported and persisted. Cartridge restarted; tap Resume.');break;
     case 'error':if(readerHandoff){if(readerTab&&!readerTab.closed)readerTab.close();readerTab=null;readerHandoff=false;}busy=false;status(data.message);controls();break;
