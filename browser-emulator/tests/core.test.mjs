@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import factory from '../vendor/b1.mjs';
 import {detectSave} from '../../reader-dependency/js/saves/index.js';
 import {Pacer,Metrics,FRAME_SECONDS} from '../timing.mjs';
-import {SaveQueue,StateQueue} from '../storage.mjs';
+import {SaveQueue,StateQueue,flushQueues} from '../storage.mjs';
 const require=createRequire(import.meta.url);
 const {syntheticSave}=require('../../tests/fixtures/soulsilver.cjs');
 const wasm=await factory({wasmBinary:readFileSync(new URL('../vendor/b1.wasm',import.meta.url)),print:()=>{},printErr:()=>{}});
@@ -84,6 +84,17 @@ test('full-state queue preserves the detached emergency checkpoint through quota
   const source=new Uint8Array([7,8]);await assert.rejects(q.enqueue(source,{slot:'quick'}),/quota/);source[0]=99;
   assert.equal(q.pending.bytes[0],7);assert.deepEqual(events,['writing','failed']);
   fail=false;await q.flush();assert.deepEqual(commits,[[7,'quick']]);assert.equal(events.at(-1),'persisted');
+});
+test('ROM-switch checkpoint drain fails closed and retains failed recovery bytes for retry',async()=>{
+  let fail=true;const committed=[];
+  const failed=new StateQueue(async(bytes)=>{if(fail)throw Error('quota');committed.push(bytes[0]);return {meta:{at:123,length:bytes.length}};});
+  const healthy=new StateQueue(async(bytes)=>{committed.push(bytes[0]);return {meta:{at:124,length:bytes.length}};});
+  await assert.rejects(flushQueues({auto:failed,quick:healthy}),/quota/);
+  assert.equal(failed.pending.bytes[0],7,'failed recovery checkpoint remains queued');
+  assert.deepEqual(committed,[8],'other queued checkpoints still finish draining');
+  fail=false;await flushQueues({auto:failed,quick:healthy});
+  assert.equal(failed.pending,null);
+  assert.deepEqual(committed,[8,7],'retry commits the retained checkpoint');
 });
 test('shipped binaries match recorded hashes and generated Reader parser closure remains exact',()=>{
   const build=JSON.parse(readFileSync(new URL('../vendor/build.json',import.meta.url)));
