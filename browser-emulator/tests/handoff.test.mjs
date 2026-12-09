@@ -5,6 +5,16 @@ import {readFile} from 'node:fs/promises';
 const app = await readFile(new URL('../app.mjs', import.meta.url), 'utf8');
 const worker = await readFile(new URL('../worker.mjs', import.meta.url), 'utf8');
 
+test('ROM switch must commit every pending full-state queue before releasing the current ROM lease',()=>{
+  const open=worker.match(/async function openROM\([\s\S]*?\n\}/)?.[0];
+  assert.ok(open,'openROM transition exists');
+  const drain=open.indexOf('await flushQueues(stateQueues)');
+  const release=open.indexOf('releaseLock?.()');
+  assert.ok(drain>=0&&release>drain,'all recovery and user checkpoint queues must drain before the old ROM lock is released');
+  assert.doesNotMatch(open,/for\(const queue of Object\.values\(stateQueues\)\)try\{await queue\.flush\(\);\}catch\{\}/,
+    'failed checkpoint writes must not be silently discarded during a ROM switch');
+});
+
 test('Reader handoff is limited to a loaded supported cartridge', () => {
   assert.match(app, /if\(!loaded\|\|isDiagnostic\)/);
   assert.match(app, /!\['CPUE','IPGE'\]\.includes\(gameCode\)/);
