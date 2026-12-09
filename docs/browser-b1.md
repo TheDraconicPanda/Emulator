@@ -44,8 +44,7 @@ GitHub Actions deploys Browser B1 to [the Emulator GitHub Pages site](https://th
 
 The Pages deployment provides the stable HTTPS origin needed for iPhone setup. It does **not** establish iPhone WebKit acceptance: real-device gameplay, save persistence, audio, thermal behavior and battery use remain pending.
 
-After an HTTPS host is configured, open its app URL in Safari and follow the
-steps below. Your PC does not need to stay running for hosted setup or later
+Open the hosted app URL in Safari and follow the steps below. Your PC does not need to stay running for hosted setup or later
 local emulation. A stable hostname avoids storage separation caused by
 temporary tunnel URLs.
 
