@@ -9,13 +9,24 @@ let key=null,diagnostic=false,running=false,keys=0,touch=[-1,-1],timer=null,leas
 let lastRevision=0,dirtyAt=0,lastChange=0,videoOutstanding=false,saveQueue=null,stateQueues={},stateTimer=null,stateCaptureBusy=false;
 const USER_STATE_SLOTS=['slot1','slot2','slot3','slot4'];
 let metrics=new Metrics(),pacer=new Pacer(),lastReport=0;
-let releaseLock=null;
+let releaseLock=null,lockRequest=null;
+async function releaseROMLock(){
+  if(!releaseLock)return;
+  const release=releaseLock;releaseLock=null;
+  release();
+  // Wait until the Web Lock callback has returned; a reload must not race it.
+  if(lockRequest)await lockRequest;
+  lockRequest=null;
+}
 async function lockROM(key){
   if(!navigator.locks)return false;
-  return new Promise((resolve,reject)=>{navigator.locks.request('reader-b1-'+key,{mode:'exclusive',ifAvailable:true},async lock=>{
-    if(!lock){reject(Error('This ROM is open in another B1 window. Close that window first.'));return;}
-    await new Promise(release=>{releaseLock=release;resolve(true);});
-  }).catch(reject);});
+  return new Promise((resolve,reject)=>{
+    lockRequest=navigator.locks.request('reader-b1-'+key,{mode:'exclusive',ifAvailable:true},async lock=>{
+      if(!lock){reject(Error('This ROM is open in another B1 window. Close that window first.'));return;}
+      await new Promise(release=>{releaseLock=release;resolve(true);});
+    });
+    lockRequest.catch(reject);
+  });
 }
 const bytes=(ptr,len)=>core.HEAPU8.slice(ptr,ptr+len);
 const saveBytes=()=>bytes(core._b1_save(),core._b1_save_size());
@@ -99,7 +110,7 @@ async function openROM(rom,isDiagnostic=false,retained={}){
   // acquire the still-live IndexedDB lease from this session.
   clearInterval(leaseTimer);
   if(key&&!diagnostic)await store.lease(key,true);
-  releaseLock?.();releaseLock=null;
+  await releaseROMLock();
   key=null;saveQueue=null;diagnostic=false;
   const next=isDiagnostic?'diagnostic':retained.key||await digest(rom);let saved=null;
   if(!isDiagnostic){const exclusive=await lockROM(next);await store.lease(next,false,exclusive);saved=await store.loadSave(next);}
@@ -135,7 +146,7 @@ onmessage=({data})=>{
         await flushQueues(stateQueues);
         clearInterval(leaseTimer);leaseTimer=null;
         if(key&&!diagnostic)await store.lease(key,true);
-        releaseLock?.();releaseLock=null;key=null;
+        await releaseROMLock();key=null;
         send('shutdown-complete');
         break;
       case 'load': await openROM(data.rom);break;
