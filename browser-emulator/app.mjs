@@ -239,6 +239,7 @@ function renderMetrics(){const rows={
   $('metrics').replaceChildren(...Object.entries(rows).flatMap(([k,v])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;return[dt,dd];}));
 }
 worker.onmessage=({data})=>{
+  if(data.type==='shutdown-complete'){window.__b1ShutdownComplete=true;return;}
   switch(data.type){
     case 'ready':busy=false;controls();$('run-state').textContent='Ready';
       if(settings.autoLoadROM&&data.hasRetainedROM){busy=true;controls();status('Reopening your last .nds…');send('reopen');}
@@ -295,6 +296,7 @@ worker.onmessage=({data})=>{
     case 'error':if(readerHandoff){if(readerTab&&!readerTab.closed)readerTab.close();readerTab=null;readerHandoff=false;}busy=false;status(data.message);controls();break;
   }
 };
+addEventListener('pagehide',()=>{try{send('shutdown');}catch{}});
 worker.onerror=()=>{busy=true;status('Core worker could not start. Check secure context, available memory and the WASM build; reload before continuing.');controls();};
 $('report').onclick=()=>download(JSON.stringify({prototype:'B1 0.1.1',core:'b86390e4428bf38ce4c1ce0e9ca446d6d25955e8',capabilities,metrics,presentationRate,audioHealth,saveHealth:{state:saveHealth.state,ms:saveHealth.ms,failures:saveHealth.failures||0},stateHealth,checkpointStatus:$('state-status').textContent,userAgent:navigator.userAgent,deviceAcceptance:'pending'},null,2),'reader-b1-diagnostics.json','application/json');
 async function storageInfo(request=false){try{let persistent=await navigator.storage?.persisted?.();if(request)persistent=await navigator.storage?.persist?.();const estimate=await navigator.storage?.estimate?.();
