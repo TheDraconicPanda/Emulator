@@ -128,6 +128,16 @@ onmessage=({data})=>{
   if(data.type==='presented'){videoOutstanding=false;return;}
   chain=chain.then(async()=>{
     switch(data.type){
+      case 'shutdown':
+        pause();
+        await copySave(true);
+        if(saveQueue)await saveQueue.flush();
+        await flushQueues(stateQueues);
+        clearInterval(leaseTimer);leaseTimer=null;
+        if(key&&!diagnostic)await store.lease(key,true);
+        releaseLock?.();releaseLock=null;key=null;
+        send('shutdown-complete');
+        break;
       case 'load': await openROM(data.rom);break;
       case 'diagnostic': await openROM(null,true);break;
       case 'reopen':{const retained=await store.getLastROM();if(!retained)throw Error('No retained ROM. Choose a .nds file first.');await openROM(retained.rom.bytes,false,{key:retained.key,retained:true});break;}
