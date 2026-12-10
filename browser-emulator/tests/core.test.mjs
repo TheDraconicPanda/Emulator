@@ -89,6 +89,8 @@ test('ROM-switch checkpoint drain fails closed and retains failed recovery bytes
   let fail=true;const committed=[];
   const failed=new StateQueue(async(bytes)=>{if(fail)throw Error('quota');committed.push(bytes[0]);return {meta:{at:123,length:bytes.length}};});
   const healthy=new StateQueue(async(bytes)=>{committed.push(bytes[0]);return {meta:{at:124,length:bytes.length}};});
+  failed.pending={bytes:new Uint8Array([7]),metadata:{slot:'auto'}};
+  healthy.pending={bytes:new Uint8Array([8]),metadata:{slot:'quick'}};
   await assert.rejects(flushQueues({auto:failed,quick:healthy}),/quota/);
   assert.equal(failed.pending.bytes[0],7,'failed recovery checkpoint remains queued');
   assert.deepEqual(committed,[8],'other queued checkpoints still finish draining');
