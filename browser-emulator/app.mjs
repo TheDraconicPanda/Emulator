@@ -13,7 +13,7 @@ $('auto-load-state').onchange=()=>{settings.autoLoadState=$('auto-load-state').c
 let audio=null,audioNode=null,audioGain=null,audioMuted=true,audioHealth={},metrics={},saveHealth={},stateHealth={},presentations=0,presentationStart=0,presentationRate=0;
 const capabilities={secureContext:isSecureContext,wasm:typeof WebAssembly==='object',worker:typeof Worker==='function',
   audioWorklet:typeof AudioWorkletNode==='function',indexedDB:!!globalThis.indexedDB,serviceWorker:'serviceWorker'in navigator,
-  persistentStorage:!!navigator.storage?.persist,standalone:matchMedia('(display-mode: standalone)').matches||!!navigator.standalone,
+  persistentStorageAPI:typeof navigator.storage?.persist==='function',standalone:matchMedia('(display-mode: standalone)').matches||!!navigator.standalone,
   crossOriginIsolated:globalThis.crossOriginIsolated||false,webLocks:!!navigator.locks,threadedBuild:false};
 $('capabilities').textContent=Object.entries(capabilities).map(([k,v])=>`${k}: ${v?'yes':'no'}`).join(' · ');
 const contexts=[$('top'),$('bottom')].map(c=>c.getContext('2d',{alpha:false}));
@@ -56,11 +56,11 @@ function renderStateSlots(options=stateOptions){
     const heading=document.createElement('h3');heading.textContent=`Save State ${i}`;
     const detail=document.createElement('p');detail.textContent=info?.at?`Saved ${checkpointTime(info.at)}${info.recovered?' · recovered previous copy':''} · ${(info.length/1048576).toFixed(1)} MiB`:info?.error?`Unavailable: ${info.error}`:'Empty';
     const actions=document.createElement('div');actions.className='toolbar';
-    const save=document.createElement('button');save.textContent=info?.at?'Overwrite':info?.error?'Replace invalid':'Save here';save.disabled=busy;
+    const save=document.createElement('button');save.type='button';save.textContent=info?.at?'Overwrite':info?.error?'Replace invalid':'Save here';save.disabled=busy;
     save.onclick=()=>{if((info?.at||info?.error)&&!confirm(`${info?.at?'Overwrite':'Replace'} Save State ${i}? This cannot be undone.`))return;busy=true;controls();detail.textContent='Capturing and saving…';send('save-state',{slot});};
-    const load=document.createElement('button');load.textContent='Load';load.disabled=busy||!info?.at||!!info?.error;
+    const load=document.createElement('button');load.type='button';load.textContent='Load';load.disabled=busy||!info?.at||!!info?.error;
     load.onclick=()=>{if(!confirm(`Load Save State ${i}? Your current session will first be saved to Automatic Recovery.`))return;busy=true;controls();send('restore-state',{slot});};
-    const remove=document.createElement('button');remove.textContent='Delete';remove.disabled=busy||(!info?.at&&!info?.error);
+    const remove=document.createElement('button');remove.type='button';remove.textContent='Delete';remove.disabled=busy||(!info?.at&&!info?.error);
     remove.onclick=()=>{if(!confirm(`Delete Save State ${i}?`))return;busy=true;controls();send('delete-state',{slot});};
     actions.append(save,load,remove);row.append(heading,detail,actions);host.append(row);
   }
@@ -239,6 +239,7 @@ function renderMetrics(){const rows={
   $('metrics').replaceChildren(...Object.entries(rows).flatMap(([k,v])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;return[dt,dd];}));
 }
 worker.onmessage=({data})=>{
+  if(data.type==='shutdown-complete'){window.__b1ShutdownComplete=true;return;}
   switch(data.type){
     case 'ready':busy=false;controls();$('run-state').textContent='Ready';
       if(settings.autoLoadROM&&data.hasRetainedROM){busy=true;controls();status('Reopening your last .nds…');send('reopen');}
@@ -295,6 +296,7 @@ worker.onmessage=({data})=>{
     case 'error':if(readerHandoff){if(readerTab&&!readerTab.closed)readerTab.close();readerTab=null;readerHandoff=false;}busy=false;status(data.message);controls();break;
   }
 };
+addEventListener('pagehide',()=>{try{send('shutdown');}catch{}});
 worker.onerror=()=>{busy=true;status('Core worker could not start. Check secure context, available memory and the WASM build; reload before continuing.');controls();};
 $('report').onclick=()=>download(JSON.stringify({prototype:'B1 0.1.1',core:'b86390e4428bf38ce4c1ce0e9ca446d6d25955e8',capabilities,metrics,presentationRate,audioHealth,saveHealth:{state:saveHealth.state,ms:saveHealth.ms,failures:saveHealth.failures||0},stateHealth,checkpointStatus:$('state-status').textContent,userAgent:navigator.userAgent,deviceAcceptance:'pending'},null,2),'reader-b1-diagnostics.json','application/json');
 async function storageInfo(request=false){try{let persistent=await navigator.storage?.persisted?.();if(request)persistent=await navigator.storage?.persist?.();const estimate=await navigator.storage?.estimate?.();

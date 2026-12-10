@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import factory from './vendor/b1.mjs';
-import {Store,SaveQueue,StateQueue,digest,STATE_MAJOR,STATE_MINOR} from './storage.mjs';
+import {Store,SaveQueue,StateQueue,flushQueues,digest,STATE_MAJOR,STATE_MINOR} from './storage.mjs';
 import {Pacer,Metrics} from './timing.mjs';
 const send=(type,data={},transfer=[])=>postMessage({type,...data},transfer);
 const CORE_REVISION='b86390e4428bf38ce4c1ce0e9ca446d6d25955e8';
@@ -9,13 +9,24 @@ let key=null,diagnostic=false,running=false,keys=0,touch=[-1,-1],timer=null,leas
 let lastRevision=0,dirtyAt=0,lastChange=0,videoOutstanding=false,saveQueue=null,stateQueues={},stateTimer=null,stateCaptureBusy=false;
 const USER_STATE_SLOTS=['slot1','slot2','slot3','slot4'];
 let metrics=new Metrics(),pacer=new Pacer(),lastReport=0;
-let releaseLock=null;
+let releaseLock=null,lockRequest=null;
+async function releaseROMLock(){
+  if(!releaseLock)return;
+  const release=releaseLock;releaseLock=null;
+  release();
+  // Wait until the Web Lock callback has returned; a reload must not race it.
+  if(lockRequest)await lockRequest;
+  lockRequest=null;
+}
 async function lockROM(key){
   if(!navigator.locks)return false;
-  return new Promise((resolve,reject)=>{navigator.locks.request('reader-b1-'+key,{mode:'exclusive',ifAvailable:true},async lock=>{
-    if(!lock){reject(Error('This ROM is open in another B1 window. Close that window first.'));return;}
-    await new Promise(release=>{releaseLock=release;resolve(true);});
-  }).catch(reject);});
+  return new Promise((resolve,reject)=>{
+    lockRequest=navigator.locks.request('reader-b1-'+key,{mode:'exclusive',ifAvailable:true},async lock=>{
+      if(!lock){reject(Error('This ROM is open in another B1 window. Close that window first.'));return;}
+      await new Promise(release=>{releaseLock=release;resolve(true);});
+    });
+    lockRequest.catch(reject);
+  });
 }
 const bytes=(ptr,len)=>core.HEAPU8.slice(ptr,ptr+len);
 const saveBytes=()=>bytes(core._b1_save(),core._b1_save_size());
@@ -93,11 +104,13 @@ function tick(){
 }
 async function openROM(rom,isDiagnostic=false,retained={}){
   pause();await copySave();if(saveQueue)await saveQueue.flush();
-  for(const queue of Object.values(stateQueues))try{await queue.flush();}catch{}
-  // Stop renewing and release the browser-wide writer lock before awaiting
-  // IndexedDB. Reopening the same retained ROM must be able to reacquire it.
-  clearInterval(leaseTimer);releaseLock?.();releaseLock=null;
+  await flushQueues(stateQueues);
+  // Stop renewing, release the IndexedDB lease, then release the browser-wide
+  // lock. This avoids a window where another tab owns the Web Lock but cannot
+  // acquire the still-live IndexedDB lease from this session.
+  clearInterval(leaseTimer);
   if(key&&!diagnostic)await store.lease(key,true);
+  await releaseROMLock();
   key=null;saveQueue=null;diagnostic=false;
   const next=isDiagnostic?'diagnostic':retained.key||await digest(rom);let saved=null;
   if(!isDiagnostic){const exclusive=await lockROM(next);await store.lease(next,false,exclusive);saved=await store.loadSave(next);}
@@ -126,6 +139,16 @@ onmessage=({data})=>{
   if(data.type==='presented'){videoOutstanding=false;return;}
   chain=chain.then(async()=>{
     switch(data.type){
+      case 'shutdown':
+        pause();
+        await copySave(true);
+        if(saveQueue)await saveQueue.flush();
+        await flushQueues(stateQueues);
+        clearInterval(leaseTimer);leaseTimer=null;
+        if(key&&!diagnostic)await store.lease(key,true);
+        await releaseROMLock();key=null;
+        send('shutdown-complete');
+        break;
       case 'load': await openROM(data.rom);break;
       case 'diagnostic': await openROM(null,true);break;
       case 'reopen':{const retained=await store.getLastROM();if(!retained)throw Error('No retained ROM. Choose a .nds file first.');await openROM(retained.rom.bytes,false,{key:retained.key,retained:true});break;}

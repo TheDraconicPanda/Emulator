@@ -1,5 +1,5 @@
 // Build offline parser closure, icons and an explicit app cache. No dependencies.
-import {readFileSync,writeFileSync,mkdirSync,copyFileSync,existsSync,readdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,existsSync,readdirSync} from 'node:fs';
 import {resolve,dirname,relative} from 'node:path';
 import {createHash} from 'node:crypto';
 import {deflateSync,deflateRawSync} from 'node:zlib';
