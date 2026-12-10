@@ -107,6 +107,8 @@ test('real Chromium: WASM worker, phone controls, raw import/export, fenced dura
     await command('Network.enable');await command('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
     // Keep normal browser cache semantics so the controlled service worker can serve its CacheStorage snapshot.
     // The test server sends no-cache headers, so a successful offline reload still depends on the service worker.
+    await evaluate(`dispatchEvent(new Event('pagehide'))`);
+    await until(()=>evaluate(`window.__b1ShutdownComplete===true`),'flush and release ROM lease before offline reload');
     await command('Page.reload');
     try{await until(()=>evaluate(`navigator.serviceWorker?.controller && document.querySelector('#run-state')?.textContent==='Running' && document.querySelector('#state-status')?.dataset.restoredSlot==='auto'`),'offline retained ROM and automatic state restore');}
     catch(error){const diagnostic=await evaluate(`({url:location.href,readyState:document.readyState,title:document.title,runState:document.querySelector('#run-state')?.textContent,status:document.querySelector('#status')?.textContent,offline:document.querySelector('#offline')?.textContent,controller:!!navigator.serviceWorker?.controller,resources:performance.getEntriesByType('resource').slice(-20).map(x=>x.name)})`).catch(e=>({evaluationError:e.message}));throw Error(error.message+'; reload diagnostics: '+JSON.stringify(diagnostic));}
