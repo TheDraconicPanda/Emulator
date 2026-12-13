@@ -2,6 +2,8 @@
 
 This repository contains the Browser B1 local-first Pokémon DS emulator. It is a static, offline-capable WebAssembly application in `browser-emulator/`; it does not require the Pokémon Reader checkout to build or run. ROMs and personal saves stay in the browser and are not included here.
 
+**Hosted app:** [Pokémon Emulator on GitHub Pages](https://thedraconicpanda.github.io/Emulator/). The local server instructions below are for development and testing.
+
 ## Prerequisites
 
 - Node.js 22 or later for preparation and tests.

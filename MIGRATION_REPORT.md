@@ -2,7 +2,7 @@
 
 **Scope:** Browser B1 only, following the user's 17 November 2026 direction to exclude the native iOS app. This supersedes the original two-app scope in `CODEX_MIGRATION.md`; that brief remains unchanged on target `main` as historical authorization.
 
-**Status:** Browser-only migration is pushed for review. Draft PR #1 is open and unmerged. The hosted Browser B1 verification workflow passed on commit `368d51fc05bbb866913adc2ee7374ae3418af9c8`. Nothing has been merged or deployed.
+**Historical status (November 2026):** The original browser-only migration was pushed for review and validated on commit `368d51fc05bbb866913adc2ee7374ae3418af9c8`. This section records the migration handoff at that time; it is not the current repository status. The migration has since been merged into `main`, and Browser B1 is deployed through GitHub Pages. Current deployment and iPhone acceptance instructions are maintained in [`docs/browser-b1.md`](docs/browser-b1.md).
 
 ## Source provenance
 
