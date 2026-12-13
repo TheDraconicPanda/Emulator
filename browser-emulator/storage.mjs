@@ -16,6 +16,16 @@ function validStateBytes(bytes,meta,romHash,slot,coreRevision){
     meta?.romHash===romHash&&meta?.slot===slot&&meta?.coreRevision===coreRevision&&
     meta?.major===STATE_MAJOR&&meta?.minor===view.getUint16(6,true);
 }
+export async function flushQueues(queues){
+  let failure=null;
+  // Drain sequentially: multiple large checkpoint blobs should not be written
+  // concurrently on memory- and quota-constrained mobile browsers.
+  for(const queue of Object.values(queues)){
+    try{await queue.flush();}catch(error){failure??=error;}
+  }
+  if(failure)throw failure;
+}
+
 export class Store {
   constructor(db,owner=crypto.randomUUID()){this.db=db;this.owner=owner;}
   static async open(name='reader-browser-b1'){return new Promise((resolve,reject)=>{

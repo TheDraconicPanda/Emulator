@@ -53,6 +53,9 @@ test('real Chromium: WASM worker, phone controls, raw import/export, fenced dura
     assert.equal(await evaluate(`document.querySelector('[data-key="0"]').classList.contains('pressed')`),false);
     await until(()=>evaluate(`document.querySelector('#metrics').textContent.includes('real time')`),'metrics');
     await evaluate(`document.querySelector('#pause').click()`);await until(()=>evaluate(`document.querySelector('#run-state').textContent==='Paused'`),'pause');
+    await until(()=>evaluate(`document.querySelector('#pause-menu').open`),'pause menu opens');
+    await evaluate(`document.querySelector('#state-slots button').click()`);
+    assert.equal(await evaluate(`document.querySelector('#pause-menu').open`),true,'save-state action does not dismiss pause menu');
     // Load original code using the same local file picker as a player cartridge.
     const doc=await command('DOM.getDocument');const picker=await command('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'#rom'});
     await command('DOM.setFileInputFiles',{nodeId:picker.nodeId,files:[romPath]});
@@ -104,6 +107,8 @@ test('real Chromium: WASM worker, phone controls, raw import/export, fenced dura
     await command('Network.enable');await command('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
     // Keep normal browser cache semantics so the controlled service worker can serve its CacheStorage snapshot.
     // The test server sends no-cache headers, so a successful offline reload still depends on the service worker.
+    await evaluate(`dispatchEvent(new Event('pagehide'))`);
+    await until(()=>evaluate(`window.__b1ShutdownComplete===true`),'flush and release ROM lease before offline reload');
     await command('Page.reload');
     try{await until(()=>evaluate(`navigator.serviceWorker?.controller && document.querySelector('#run-state')?.textContent==='Running' && document.querySelector('#state-status')?.dataset.restoredSlot==='auto'`),'offline retained ROM and automatic state restore');}
     catch(error){const diagnostic=await evaluate(`({url:location.href,readyState:document.readyState,title:document.title,runState:document.querySelector('#run-state')?.textContent,status:document.querySelector('#status')?.textContent,offline:document.querySelector('#offline')?.textContent,controller:!!navigator.serviceWorker?.controller,resources:performance.getEntriesByType('resource').slice(-20).map(x=>x.name)})`).catch(e=>({evaluationError:e.message}));throw Error(error.message+'; reload diagnostics: '+JSON.stringify(diagnostic));}
